@@ -30,7 +30,7 @@ int main() {
 			m.update();
 			int a = m.get_output(o_adv) > 2.5f;
 			if (a && !adv_prev)
-				dfam = (dfam + 1) % 4;
+				dfam = (dfam + 1) % 8;
 			adv_prev = a;
 		}
 	};

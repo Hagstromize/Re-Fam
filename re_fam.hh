@@ -68,9 +68,9 @@ public:
 		constexpr int first = light_idx<Step1Light>;
 		if (led_id >= first && led_id < first + ReFam::Engine::MaxSteps) {
 			int step = led_id - first;
-			if (step >= engine.steps())
-				return 0.f;
-			return step == engine.position() ? 1.f : 0.12f;
+			if (step == engine.position())
+				return 1.f;
+			return step < engine.steps() ? 0.12f : 0.f;
 		}
 		if (led_id == light_idx<RewindLight>)
 			return engine.rewinding() ? 1.f : 0.f;
