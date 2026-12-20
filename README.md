@@ -6,8 +6,6 @@ The DFAM has no Reset input. Re-Fam adds one: it drives the DFAM's *Advance* inp
 
 **Manual (English / Deutsch): [docs/manual.md](docs/manual.md)**
 
-> **Status:** basic function confirmed on a MetaModule with a DFAM. Loop lengths below 8 were corrected afterwards and are so far only covered by simulation tests.
-
 Download `ReFam.mmplugin` from [Releases](https://github.com/Hagstromize/Re-Fam/releases).
 
 ## Build
