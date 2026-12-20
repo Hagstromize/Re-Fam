@@ -1,0 +1,16 @@
+{
+  "slug": "ReFam",
+  "name": "Re-Fam",
+  "brand": "ReFam",
+  "version": "1.0.0",
+  "license": "GPL-3.0-or-later",
+  "author": "Re-Fam contributors",
+  "modules": [
+    {
+      "slug": "ReFam",
+      "name": "Re-Fam",
+      "description": "Reset helper for the Moog DFAM: rewinds the sequencer to step 1 by counting and fast-advancing",
+      "tags": ["Utility", "Sequencer", "Clock"]
+    }
+  ]
+}

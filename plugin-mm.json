@@ -1,0 +1,11 @@
+{
+	"MetaModuleBrandName": "Re-Fam",
+	"MetaModulePluginMaintainer": "Re-Fam contributors",
+	"MetaModuleDescription": "Adds a Reset to the Moog DFAM: counts Advance pulses and rewinds the sequencer to step 1",
+	"MetaModuleIncludedModules": [
+		{
+			"slug": "ReFam",
+			"name": "Re-Fam"
+		}
+	]
+}
