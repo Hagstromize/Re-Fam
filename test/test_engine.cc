@@ -15,7 +15,6 @@ static int failures = 0;
 struct Rig {
 	ReFam::Engine e;
 	int dfam_step = 0; // 0 == step 1
-	int dfam_steps = 8;
 	bool adv_prev = false;
 	int triggers = 0;
 	bool trig_prev = false;
@@ -29,7 +28,7 @@ struct Rig {
 			e.tick(clock, reset);
 			bool a = e.advance_out() > 2.5f;
 			if (a && !adv_prev)
-				dfam_step = (dfam_step + 1) % dfam_steps;
+				dfam_step = (dfam_step + 1) % 8; // a real DFAM always has 8 steps
 			adv_prev = a;
 			bool tr = e.trigger_out() > 2.5f;
 			if (tr && !trig_prev)
@@ -56,10 +55,10 @@ int main() {
 	for (int steps = 1; steps <= 8; steps++) {
 		for (int beats = 0; beats < 20; beats++) {
 			Rig r;
-			r.dfam_steps = steps;
 			r.e.set_steps(steps);
 			for (int i = 0; i < beats; i++)
 				r.pulse_clock();
+			CHECK(r.dfam_step == beats % steps); // the loop wraps at `steps`
 			CHECK(r.dfam_step == r.e.position());
 			r.pulse_reset();
 			CHECK(r.dfam_step == 0);
@@ -148,7 +147,6 @@ int main() {
 	{
 		Rig r;
 		r.e.set_steps(4);
-		r.dfam_steps = 4;
 		r.dfam_step = 2; // unknown to engine
 		r.pulse_reset();
 		CHECK(r.dfam_step == 2); // engine believes pos=0, does nothing: why a Sync is needed
@@ -175,6 +173,22 @@ int main() {
 		r.run(480);
 		r.reset = 0;
 		r.run(9600);
+		CHECK(r.dfam_step == 0);
+	}
+
+	// 9. Park-before-first with a short loop: next clock after Reset is step 1
+	{
+		Rig r;
+		r.e.set_steps(4);
+		r.e.set_park_before_first(true);
+		r.e.sync();
+		r.dfam_step = 7;
+		for (int i = 0; i < 3; i++)
+			r.pulse_clock();
+		CHECK(r.dfam_step == 2);
+		r.pulse_reset();
+		CHECK(r.dfam_step == 7);
+		r.pulse_clock();
 		CHECK(r.dfam_step == 0);
 	}
 

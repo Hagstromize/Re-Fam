@@ -1,6 +1,7 @@
 #pragma once
-// Re-Fam engine: tracks the DFAM sequencer position by counting Advance pulses
-// and rewinds it to step 1 on Reset by sending fast Advance pulses.
+// Re-Fam engine: tracks the DFAM sequencer position and rewinds it to step 1 on
+// Reset by sending fast Advance pulses. The DFAM always has 8 steps: a shorter
+// loop is made by skipping the remaining steps with the same fast pulses.
 // No SDK dependencies, so it can be unit-tested natively.
 
 #include <algorithm>
@@ -12,21 +13,20 @@ namespace ReFam
 class Engine {
 public:
 	static constexpr float HighVolts = 5.f;
-	static constexpr int MaxSteps = 8;
+	static constexpr int MaxSteps = 8; // the DFAM sequencer length
 
 	void set_samplerate(float sr) {
 		sr_ = sr > 1000.f ? sr : 48000.f;
 		update_timings();
 	}
 
-	// 1..8: number of steps the DFAM sequence runs through
+	// 1..8: loop length. The DFAM itself keeps running over 8 steps
 	void set_steps(int n) {
 		steps_ = std::clamp(n, 1, MaxSteps);
-		pos_ %= steps_;
 	}
 
 	// false: rewind until the DFAM sits ON step 1
-	// true:  rewind until the DFAM sits on the LAST step, so that the next clock
+	// true:  rewind until the DFAM sits on step 8, so that the next clock
 	//        advance lands on step 1 (use if your first beat after Reset plays step 2)
 	void set_park_before_first(bool b) {
 		park_before_ = b;
@@ -42,6 +42,7 @@ public:
 	void sync() {
 		pos_ = target();
 		pending_clock_ = false;
+		rewinding_ = false;
 	}
 
 	// Call once per audio sample
@@ -59,8 +60,9 @@ public:
 		if (clk_edge)
 			pending_clock_ = true;
 
-		if (rst_edge && !rewinding_ && pos_ != target()) {
+		if (rst_edge && !(rewinding_ && goal_ == target()) && pos_ != target()) {
 			rewinding_ = true;
+			goal_ = target();
 			pending_clock_ = false; // a clock arriving together with Reset is swallowed
 		}
 
@@ -68,7 +70,7 @@ public:
 
 		if (rewinding_) {
 			if (bus_free) {
-				if (pos_ == target()) {
+				if (pos_ == goal_) {
 					rewinding_ = false; // pulse + gap of the last rewind step are done
 				} else {
 					fire_advance(fast_high_samples_, fast_gap_samples_);
@@ -77,9 +79,15 @@ public:
 		}
 
 		if (!rewinding_ && pending_clock_ && bus_free) {
-			pending_clock_ = false;
-			fire_advance(clock_pulse_samples_, min_gap_samples_);
-			trig_timer_ = trig_pulse_samples_;
+			// loop end: go to step 8 first, so that this clock lands on step 1
+			if (pos_ >= steps_ - 1 && pos_ < MaxSteps - 1) {
+				rewinding_ = true;
+				goal_ = MaxSteps - 1;
+			} else {
+				pending_clock_ = false;
+				fire_advance(clock_pulse_samples_, min_gap_samples_);
+				trig_timer_ = trig_pulse_samples_;
+			}
 		}
 	}
 
@@ -105,13 +113,13 @@ public:
 
 private:
 	int target() const {
-		return park_before_ ? steps_ - 1 : 0;
+		return park_before_ ? MaxSteps - 1 : 0;
 	}
 
 	void fire_advance(int high_samples, int gap_samples) {
 		adv_timer_ = std::max(high_samples, 1);
 		gap_timer_ = gap_samples;
-		pos_ = (pos_ + 1) % steps_;
+		pos_ = (pos_ + 1) % MaxSteps;
 	}
 
 	static bool schmitt(float v, bool &state) {
@@ -140,6 +148,7 @@ private:
 	bool park_before_ = false;
 
 	int pos_ = 0;
+	int goal_ = 0;
 	bool rewinding_ = false;
 	bool pending_clock_ = false;
 	bool clk_high_ = false;
